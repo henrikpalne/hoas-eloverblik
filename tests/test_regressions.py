@@ -305,7 +305,7 @@ class ConfigTests(unittest.IsolatedAsyncioTestCase):
                 self.unique_id = value
             def _abort_if_unique_id_configured(self):
                 raise Abort()
-        self.ns.update({'config_entries':SimpleNamespace(ConfigFlow=HostFlow,CONN_CLASS_CLOUD_POLL='cloud'),
+        self.ns.update({'config_entries':SimpleNamespace(ConfigFlow=HostFlow),
                         'DOMAIN':'eloverblik','validate_input':AsyncMock()})
         flow = load_class('config_flow.py','ConfigFlow',self.ns)()
         flow.hass = self.hass
