@@ -293,18 +293,20 @@ class OptionsTests(unittest.IsolatedAsyncioTestCase):
     async def test_sensor_is_only_created_when_enabled(self):
         ns = {'HomeAssistant':object,'ConfigEntry':object,'DOMAIN':'eloverblik',
               'EloverblikEnergy':Mock(),'MeterReading':Mock(),'EloverblikTariff':Mock(),
-              'EloverblikStatistic':Mock(),'EloverblikSpotCost':Mock()}
+              'EloverblikStatistic':Mock(),'EloverblikSpotCost':Mock(),
+              'EloverblikTokenExpiry':Mock()}
         node = next(n for n in ast.parse((ROOT/'sensor.py').read_text()).body
                     if isinstance(n,ast.AsyncFunctionDef) and n.name=='async_setup_entry')
         exec(compile(ast.Module(body=[node],type_ignores=[]),'sensor.py','exec'),ns)
         client=Mock(); client.get_metering_point.return_value='test'
         hass=SimpleNamespace(data={'eloverblik':{'entry':client}})
-        add=Mock()
+        add=Mock(); data={'refresh_token':'token'}
         for options in ({},{'spot_price_area':'disabled'}):
-            await ns['async_setup_entry'](hass,SimpleNamespace(options=options,entry_id='entry'),add)
+            await ns['async_setup_entry'](hass,SimpleNamespace(data=data,options=options,entry_id='entry'),add)
             ns['EloverblikSpotCost'].assert_not_called()
-        await ns['async_setup_entry'](hass,SimpleNamespace(options={'spot_price_area':'DK2'},entry_id='entry'),add)
+        await ns['async_setup_entry'](hass,SimpleNamespace(data=data,options={'spot_price_area':'DK2'},entry_id='entry'),add)
         ns['EloverblikSpotCost'].assert_called_once_with(ns['EloverblikStatistic'].return_value,'test','DK2','entry')
+        ns['EloverblikTokenExpiry'].assert_called_with('token',client)
 
 
 if __name__ == '__main__':

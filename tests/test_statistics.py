@@ -20,6 +20,16 @@ LOCAL = timezone(timedelta(hours=2))
 NOW = datetime(2026, 9, 11, 10, 30, tzinfo=UTC)
 
 
+class IsoDatetime(datetime):
+    """Accept the "Z" suffix like Python 3.11+ (used by HA), also on older Pythons."""
+
+    @classmethod
+    def fromisoformat(cls, value):
+        if value.endswith("Z"):
+            value = value[:-1] + "+00:00"
+        return datetime.fromisoformat(value)
+
+
 class TimeSeries:
     def __init__(self, status, data_date, metering_data):
         self.status = status
@@ -39,7 +49,7 @@ def load_class(filename, name, namespace):
 
 def environment():
     return {
-        "datetime": datetime, "timedelta": timedelta, "timezone": timezone,
+        "datetime": IsoDatetime, "timedelta": timedelta, "timezone": timezone,
         "TimeSeries": TimeSeries, "json": json, "math": math, "_LOGGER": Mock(),
         "requests": SimpleNamespace(exceptions=SimpleNamespace(RequestException=OSError)),
         "Throttle": lambda interval: lambda method: method,
